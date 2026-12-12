@@ -82,7 +82,21 @@ html = stripped.encode("utf-8")
 # mtime=0: gzip embeds a timestamp in its header by default, which would make the
 # blob differ on every build even when the HTML is unchanged - defeating the
 # write-only-if-changed guard below and forcing a full-TU recompile each time.
-gz = gzip.compress(html, 9, mtime=0)
+#
+# Zopfli writes the same gzip format as gzip.compress (any browser reads it) but
+# searches harder: ~4 KB smaller here, about a second of build time. Its header
+# also carries mtime=0, so the output stays byte-identical between builds. If the
+# zopfli package is missing (`pip install zopfli` in the PlatformIO python), the
+# build falls back to plain gzip and still works - the page is just ~4 KB bigger.
+try:
+    import zopfli.gzip as _zopfli_gzip
+    gz = _zopfli_gzip.compress(html, numiterations=15)
+    _gz_tool = "zopfli"
+except ImportError:
+    gz = gzip.compress(html, 9, mtime=0)
+    _gz_tool = "gzip (pip install zopfli saves ~4 KB)"
+if gzip.decompress(gz) != html:
+    raise SystemExit("[gen_dashboard_gz] compressed dashboard does not round-trip")
 # ETag derived from the gzip bytes, so it changes iff the dashboard content
 # changes - not with FIRMWARE_VERSION/GIT_REV. Fixes stale-cache 304s on dirty
 # dev builds (same commit hash) and avoids re-sending an unchanged page when a
@@ -105,7 +119,7 @@ new = "\n".join(lines)
 old = io.open(out, encoding="utf-8").read() if os.path.exists(out) else ""
 if new != old:
     io.open(out, "w", encoding="utf-8").write(new)
-    print("[gen_dashboard_gz] wrote %d gz bytes (from %d raw, %d after comment strip)"
-          % (len(gz), len(raw.encode("utf-8")), len(html)))
+    print("[gen_dashboard_gz] wrote %d gz bytes (from %d raw, %d after comment strip, %s)"
+          % (len(gz), len(raw.encode("utf-8")), len(html), _gz_tool))
 else:
-    print("[gen_dashboard_gz] up to date (%d gz bytes)" % len(gz))
+    print("[gen_dashboard_gz] up to date (%d gz bytes, %s)" % (len(gz), _gz_tool))

@@ -44,7 +44,7 @@ jobs:
           restore-keys: pio-${{ runner.os }}-
 
       - name: Install PlatformIO
-        run: pip install --upgrade platformio
+        run: pip install --upgrade platformio zopfli
 
       - name: Build both environments
         run: pio run
