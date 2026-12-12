@@ -53,6 +53,9 @@ stale entry announces itself the next morning instead of two weeks later.
 
 - **PlatformIO** (not Arduino IDE). `pio run` must succeed for **both**
   environments: `tinymaker` (USB) and `tinymaker-ota` (WiFi) — CI enforces this.
+- Optional: `pip install zopfli` in the Python that runs PlatformIO. The
+  dashboard then compresses ~4 KB smaller; without it the build falls back to
+  plain gzip and still works.
 - **Do not upgrade** `platform = espressif32@6.5.0` (Arduino core 2.0.14).
   The vendored `Arduino_GFX` 1.2.0 breaks on 3.x.
 - **Do not replace the libraries in `lib/`** (`AccelStepper` 1.64,
